@@ -859,23 +859,6 @@ static void Snake_DrawHomeLevels(u8 selected)
     Snake_DrawHomeFrame((u16)(x - 4), 196, (u16)(x + 28), 226, HOME_GOLD);
 }
 
-static void Snake_DrawHomePrompt(u8 visible)
-{
-    LCD_Fill(22, 278, 217, 309, HOME_NAVY);
-    Snake_DrawHomeFrame(22, 278, 217, 309, visible ? HOME_GOLD : HOME_BLUE);
-
-    if (visible) {
-        Snake_ShowTextCenter(286, 16, "PRESS ANY KEY", YELLOW, HOME_NAVY, 1);
-    }
-}
-
-static void Snake_DrawHomeSettingsButton(void)
-{
-    LCD_Fill(132, 246, 225, 270, HOME_PANEL);
-    Snake_DrawHomeFrame(132, 246, 225, 270, HOME_TEAL);
-    Snake_ShowText(146, 253, 12, "KEY4 SETTINGS", WHITE, HOME_PANEL, 1);
-}
-
 static void Snake_DrawVolumeBar(void)
 {
     u8 i;
@@ -945,14 +928,50 @@ static void Snake_ShowSettings(void)
     }
 }
 
+static void Snake_DrawMainMenu(u8 selected_menu)
+{
+    u16 color0 = (selected_menu == 0) ? HOME_GOLD : HOME_PANEL;
+    u16 color1 = (selected_menu == 1) ? HOME_GOLD : HOME_PANEL;
+    u16 color2 = (selected_menu == 2) ? HOME_GOLD : HOME_PANEL;
+
+    // 清空下方区域
+    LCD_Fill(0, 125, LCD_W - 1, LCD_H - 1, BLACK);
+
+    // 按钮 1：单人闯关
+    LCD_Fill(40, 150, 200, 180, color0);
+    POINT_COLOR = WHITE;
+    LCD_DrawRectangle(40, 150, 200, 180);
+    Snake_ShowTextCenter(158, 16, "1. 1P ARCADE", (selected_menu == 0) ? BLACK : WHITE, color0, 1);
+
+    // 按钮 2：双人对战
+    LCD_Fill(40, 195, 200, 225, color1);
+    POINT_COLOR = WHITE;
+    LCD_DrawRectangle(40, 195, 200, 225);
+    Snake_ShowTextCenter(203, 16, "2. 2P VERSUS", (selected_menu == 1) ? BLACK : WHITE, color1, 1);
+
+    // 按钮 3：系统设置
+    LCD_Fill(40, 240, 200, 270, color2);
+    POINT_COLOR = WHITE;
+    LCD_DrawRectangle(40, 240, 200, 270);
+    Snake_ShowTextCenter(248, 16, "3. SETTINGS", (selected_menu == 2) ? BLACK : WHITE, color2, 1);
+
+    // 底部操作提示
+    Snake_ShowTextCenter(290, 12, "Knob Select, Any Key Confirm", LGRAY, BLACK, 1);
+}
+
 static void Snake_ShowHome(void)
 {
-    u8 blink = 1;
-    u8 i;
-    u8 selected = Snake_KnobLevel();
-    u8 last_selected = 0xff;
+    u8 i, j; 
     u16 adc_value;
     u8 raw_key;
+
+    // UI 状态机：0 = 首页主菜单，1 = 选关界面
+    u8 ui_state = 0; 
+    
+    u8 menu_selected = 0;
+    u8 last_menu_selected = 0xff;
+    u8 level_selected = Snake_KnobLevel();
+    u8 last_level_selected = 0xff;
 
     LCD_Clear(BLACK);
     LCD_Fill(0, 0, LCD_W - 1, 78, HOME_NAVY);
@@ -967,16 +986,8 @@ static void Snake_ShowHome(void)
     Snake_ShowTextCenter(20, 16, "SnakePilot", WHITE, HOME_NAVY, 1);
     Snake_ShowTextCenter(42, 12, "STM32 SMART SNAKE", CYAN, HOME_NAVY, 1);
     Snake_DrawHomeAuthor(61);
-
     Snake_DrawHomeSnake();
-    Snake_DrawHomeLevels(selected);
 
-    // 【核心修改 1：更改底部的 UI 提示】
-    Snake_ShowTextCenter(240, 16, "KEY1: 1P MODE", GREEN, BLACK, 1);
-    Snake_ShowTextCenter(260, 16, "KEY2: 2P VERSUS", CYAN, BLACK, 1);
-    
-    Snake_DrawHomeSettingsButton();
-    Snake_DrawHomePrompt(blink);
     Snake_MusicSelect(music_home, MUSIC_COUNT(music_home));
 
     while (Snake_KeyReadRaw() != 0) {
@@ -986,57 +997,96 @@ static void Snake_ShowHome(void)
     while (1) {
         for (i = 0; i < 25; i++) {
             adc_value = Snake_KnobRead();
-            selected = (u8)(adc_value / KNOB_LEVEL_STEP);
-            if (selected >= LEVEL_COUNT) {
-                selected = LEVEL_COUNT - 1;
-            }
-            if (selected != last_selected) {
-                Snake_DrawHomeLevels(selected);
-                last_selected = selected;
-            }
-
             raw_key = Snake_KeyReadRaw();
-            
-            // 【核心修改 2：按键路由分流】
-            // 1. 如果按下 KEY4 (RIGHT_MASK)，进入设置界面
-            if (raw_key & KEY_RIGHT_MASK) {
-                Snake_AudioStop();
-                Snake_ShowSettings();
-                LCD_Clear(BLACK);
-                Snake_ShowHome();
-                return;
-            }
-            // 2. 如果按下 KEY1 (UP_MASK)，单人模式
-            else if (raw_key & KEY_UP_MASK) {
-                Snake_Beep(60);
-                while (Snake_KeyReadRaw() != 0) Snake_MusicTick(20);
-                game_mode = 1;          // 设为单人模式
-                start_level = selected; // 使用旋钮选的关卡
-                Delay_ms(120);
-                LCD_Clear(BLACK);
-                Snake_AudioStop();
-                Snake_KeyReset();
-                return;
-            }
-            // 3. 如果按下 KEY2 (DOWN_MASK)，双人对战模式
-            else if (raw_key & KEY_DOWN_MASK) {
-                Snake_Beep(60);
-                while (Snake_KeyReadRaw() != 0) Snake_MusicTick(20);
-                game_mode = 2;          // 设为双人模式
-                match_timer_s = 120;    // 重置两分钟倒计时
-                start_level = 0;        // 双人模式固定用 0 号空旷地图
-                Delay_ms(120);
-                LCD_Clear(BLACK);
-                Snake_AudioStop();
-                Snake_KeyReset();
-                return;
-            }
 
+            if (ui_state == 0) {
+                // ================= 状态 0：主菜单 =================
+                // 将旋钮的 0-4095 映射到 3 个菜单项 (4096/3 = 1365)
+                menu_selected = (u8)(adc_value / 1365);
+                if (menu_selected > 2) menu_selected = 2;
+
+                if (menu_selected != last_menu_selected) {
+                    Snake_DrawMainMenu(menu_selected);
+                    last_menu_selected = menu_selected;
+                }
+
+                if (raw_key != 0) {
+                    Snake_Beep(60);
+                    while (Snake_KeyReadRaw() != 0) Snake_MusicTick(20);
+
+                    if (menu_selected == 0) {
+                        // 选择 1P：跳转到选关状态
+                        ui_state = 1;
+                        LCD_Fill(0, 125, LCD_W - 1, LCD_H - 1, BLACK); // 清空下方区域
+                        last_level_selected = 0xff; // 强制重绘选关UI
+                    } 
+                    else if (menu_selected == 1) {
+                        // 选择 2P：直接开始双人对战
+                        game_mode = 2;
+                        match_timer_s = 120;
+                        start_level = 0;
+                        Delay_ms(120);
+                        LCD_Clear(BLACK);
+                        Snake_AudioStop();
+                        Snake_KeyReset();
+                        return;
+                    } 
+                    else if (menu_selected == 2) {
+                        // 选择设置：进入音量界面
+                        Snake_AudioStop();
+                        Snake_ShowSettings();
+                        
+                        // 从设置返回后，重新绘制整个主界面的上半部分
+                        LCD_Clear(BLACK);
+                        LCD_Fill(0, 0, LCD_W - 1, 78, HOME_NAVY);
+                        LCD_Fill(0, 78, LCD_W - 1, 124, HOME_BLUE);
+                        POINT_COLOR = GRAYBLUE;
+                        for (j = 0; j < 6; j++) {
+                            LCD_DrawLine((u16)(j * 46), 76, (u16)(j * 46 + 24), 122);
+                        }
+                        Snake_ShowTextCenter(20, 16, "SnakePilot", WHITE, HOME_NAVY, 1);
+                        Snake_ShowTextCenter(42, 12, "STM32 SMART SNAKE", CYAN, HOME_NAVY, 1);
+                        Snake_DrawHomeAuthor(61);
+                        Snake_DrawHomeSnake();
+                        
+                        last_menu_selected = 0xff; // 强制重绘菜单
+                        Snake_MusicSelect(music_home, MUSIC_COUNT(music_home));
+                    }
+                }
+            } 
+            else if (ui_state == 1) {
+                // ================= 状态 1：选关界面 =================
+                level_selected = (u8)(adc_value / KNOB_LEVEL_STEP);
+                if (level_selected >= LEVEL_COUNT) level_selected = LEVEL_COUNT - 1;
+
+                if (level_selected != last_level_selected) {
+                    LCD_Fill(0, 125, LCD_W - 1, 280, BLACK); // 清空选关区域
+                    Snake_DrawHomeLevels(level_selected);
+                    Snake_ShowTextCenter(250, 12, "KEY1(UP): Start", GREEN, BLACK, 1);
+                    Snake_ShowTextCenter(270, 12, "KEY4(RIGHT): Back to Menu", LGRAY, BLACK, 1);
+                    last_level_selected = level_selected;
+                }
+
+                if (raw_key & KEY_UP_MASK) { // KEY1 开始游戏
+                    Snake_Beep(60);
+                    while (Snake_KeyReadRaw() != 0) Snake_MusicTick(20);
+                    game_mode = 1;
+                    start_level = level_selected;
+                    Delay_ms(120);
+                    LCD_Clear(BLACK);
+                    Snake_AudioStop();
+                    Snake_KeyReset();
+                    return;
+                } 
+                else if (raw_key & KEY_RIGHT_MASK) { // KEY4 返回主菜单
+                    Snake_Beep(60);
+                    while (Snake_KeyReadRaw() != 0) Snake_MusicTick(20);
+                    ui_state = 0; // 切回状态 0
+                    last_menu_selected = 0xff; // 强制重绘菜单
+                }
+            }
             Snake_MusicTick(20);
         }
-
-        blink = (u8)!blink;
-        Snake_DrawHomePrompt(blink);
     }
 }
 
