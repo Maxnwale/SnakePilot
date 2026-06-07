@@ -347,25 +347,6 @@ static const u16 home_author_glyphs[5][16] = {
         0x2048, 0x6848, 0xA648, 0x204A, 0x2149, 0x3F42, 0x007C, 0x0000
     }
 };
-static const u16 splash_glyphs[8][16] = {
-    {0x0001,0x0001,0x8002,0x4004,0x2008,0x1010,0xE82F,0x06C1,
-     0x0001,0xF83F,0x0001,0x1011,0x1009,0x2009,0xFEFF,0x0000},
-    {0x0002,0x0001,0xFE7F,0x0240,0x0480,0xF83F,0x0001,0x0001,
-     0x0001,0xFEFF,0x0001,0x0001,0x0001,0x0001,0x0005,0x0002},
-    {0x0000,0xE00F,0x2008,0x2008,0x2008,0x200A,0x2009,0xA008,
-     0xA008,0x2008,0x2010,0x2210,0x2220,0x2220,0x1E40,0x0080},
-    {0x0000,0x0000,0x0000,0x0000,0x0000,0x0000,0x0000,0x0000,
-     0x0000,0x0000,0x0000,0x0000,0x0000,0x0000,0x0000,0x0000},
-    {0x0000,0x0000,0x0000,0x0000,0x0000,0x0000,0x0000,0x0000,
-     0x0000,0x0000,0x0000,0x0000,0x0000,0x0000,0x0000,0x0000},
-    {0x0410,0x0408,0x0408,0xA4FF,0x2402,0x2442,0x2422,0x2414,
-     0x2414,0x2408,0x2408,0x2414,0x0424,0x0442,0x1482,0x0008},
-    {0x0002,0x0001,0xFC7F,0x4004,0x5024,0x4844,0x4489,0x8010,
-     0x0001,0x0001,0xFEFF,0x8002,0x4004,0x2008,0x1830,0xC006},
-    {0x0000,0xF83F,0x0800,0x0800,0xF81F,0x0800,0x0800,0xF83F,
-     0x0001,0x1011,0x1011,0xA022,0x4004,0x2008,0x1830,0xC006}
-};
-
 
 // ��������ߵ�ר���ṹ��
 typedef struct {
@@ -978,15 +959,16 @@ static void Snake_DrawMainMenu(u8 selected_menu)
     // �ײ�������ʾ
     Snake_ShowTextCenter(290, 12, "Knob Select, KEY1 Confirm", LGRAY, BLACK, 1);
 }
-static void Snake_DrawSplashGlyph(u16 x, u16 y, u8 idx, u16 fc, u16 bc)
+static void Snake_DrawTeamGlyph(u16 x, u16 y, u8 idx, u16 fc, u16 bc)
 {
     u8 i, j;
-    u16 bits;
-    for (i = 0; i < 16; i++) {
-        bits = splash_glyphs[idx][i];
-        for (j = 0; j < 16; j++) {
-            GUI_DrawPoint((u16)(x + i), (u16)(y + j),
-                          (bits & (u16)(0x8000 >> j)) ? fc : bc);
+    u8 byte;
+    for (i = 0; i < 32; i++) {
+        byte = team_glyphs[idx][i];
+        for (j = 0; j < 8; j++) {
+            GUI_DrawPoint((u16)(x + (i & 1) * 8 + j),
+                          (u16)(y + i / 2),
+                          (byte & (0x80 >> j)) ? fc : bc);
         }
     }
 }
@@ -994,25 +976,45 @@ static void Snake_DrawSplashGlyph(u16 x, u16 y, u8 idx, u16 fc, u16 bc)
 static void Snake_ShowSplash(void)
 {
     u8 i;
+    u16 name_x[3];
+    const char *labels[3] = {"YiLing", "XiaOC", "Maxnwale"};
+    u16 label_w;
 
-    LCD_Clear(BLACK);
+    LCD_Clear(DARKBLUE);
 
-    POINT_COLOR = YELLOW;
-    BACK_COLOR = BLACK;
-    LCD_ShowString(62, 50, 24, (u8 *)"SnakePilot", 0);
+    POINT_COLOR = WHITE;
+    BACK_COLOR = DARKBLUE;
+    LCD_ShowString(52, 16, 24, (u8 *)"SnakePilot", 0);
 
-    POINT_COLOR = CYAN;
-    LCD_ShowString(64, 90, 16, (u8 *)"STM32 SNAKE GAME", 0);
+    // Three names centered: 刘奕灵  夏鸥成  金宇凡
+    name_x[0] = 36;
+    name_x[1] = (u16)(name_x[0] + 48 + 12);
+    name_x[2] = (u16)(name_x[1] + 48 + 12);
 
-    for (i = 0; i < 8; i++) {
-        Snake_DrawSplashGlyph((u16)(56 + i * 16), 140, i, WHITE, BLACK);
+    for (i = 0; i < 3; i++)
+        Snake_DrawTeamGlyph((u16)(name_x[0] + i * 16), 65, i, WHITE, DARKBLUE);
+    for (i = 0; i < 3; i++)
+        Snake_DrawTeamGlyph((u16)(name_x[1] + i * 16), 65, (u8)(4 + i), WHITE, DARKBLUE);
+    for (i = 0; i < 3; i++)
+        Snake_DrawTeamGlyph((u16)(name_x[2] + i * 16), 65, (u8)(8 + i), WHITE, DARKBLUE);
+
+    POINT_COLOR = LGRAY;
+    BACK_COLOR = DARKBLUE;
+    for (i = 0; i < 3; i++) {
+        label_w = (u16)(strlen(labels[i]) * 6);
+        LCD_ShowString((u16)(name_x[i] + (48 - label_w) / 2), 90, 12,
+                       (u8 *)labels[i], 0);
     }
 
-    POINT_COLOR = LGRAY;
-    LCD_ShowString(80, 190, 12, (u8 *)"Project Team", 0);
+    POINT_COLOR = CYAN;
+    BACK_COLOR = DARKBLUE;
+    LCD_ShowString(52, 140, 16, (u8 *)"NUAA", 0);
 
     POINT_COLOR = LGRAY;
-    LCD_ShowString(70, 280, 12, (u8 *)"Press KEY1 to Enter", 0);
+    LCD_ShowString(30, 170, 12, (u8 *)"Embedded Course Design", 0);
+
+    POINT_COLOR = WHITE;
+    LCD_ShowString(50, 275, 12, (u8 *)"Press KEY1 to Enter", 0);
 
     while (Snake_KeyReadRaw() & KEY_UP_MASK) {
         Delay_ms(20);
@@ -1023,7 +1025,6 @@ static void Snake_ShowSplash(void)
     Delay_ms(200);
     Snake_KeyReset();
 }
-
 
 static void Snake_ShowHome(void)
 {
@@ -1051,7 +1052,6 @@ static void Snake_ShowHome(void)
 
     Snake_ShowTextCenter(20, 16, "SnakePilot", WHITE, HOME_NAVY, 1);
     Snake_ShowTextCenter(42, 12, "STM32 SMART SNAKE", CYAN, HOME_NAVY, 1);
-    Snake_DrawHomeAuthor(61);
     Snake_DrawHomeSnake();
 
     Snake_MusicSelect(music_home, MUSIC_COUNT(music_home));
@@ -1112,7 +1112,6 @@ static void Snake_ShowHome(void)
                         }
                         Snake_ShowTextCenter(20, 16, "SnakePilot", WHITE, HOME_NAVY, 1);
                         Snake_ShowTextCenter(42, 12, "STM32 SMART SNAKE", CYAN, HOME_NAVY, 1);
-                        Snake_DrawHomeAuthor(61);
                         Snake_DrawHomeSnake();
                         
                         last_menu_selected = 0xff; // ǿ���ػ�˵�
