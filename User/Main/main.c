@@ -188,17 +188,17 @@ static const char level_map[LEVEL_COUNT][GRID_ROWS][GRID_COLS + 1] = {
         "...............",
         "...............",
         "...............",
+        "..###..........",
         "...............",
+        "........###....",
         "...............",
+        ".....#.........",
         "...............",
+        "........#......",
         "...............",
+        "..##...........",
         "...............",
-        "...............",
-        "...............",
-        "...............",
-        "...............",
-        "...............",
-        "...............",
+        ".......##......",
         "...............",
         "...............",
         "...............",
@@ -208,97 +208,96 @@ static const char level_map[LEVEL_COUNT][GRID_ROWS][GRID_COLS + 1] = {
     },
     {
         "...............",
+        "..#######......",
+        "..#.....#......",
+        "..#..####......",
+        "..#...........",
+        "..####.........",
+        ".....#.........",
+        ".....#.........",
+        ".....####.#....",
+        "..........#....",
+        "..........####.",
         "...............",
-        "....#####......",
+        "..####.........",
+        "..#............",
+        "..#............",
+        "..####.........",
         "...............",
-        "...............",
-        "...#.......#...",
-        "...#.......#...",
-        "...#.......#...",
-        "...............",
-        "...............",
-        "...............",
-        "...............",
-        "......#####....",
-        "...............",
-        "...............",
-        "..###.....###..",
-        "...............",
-        "...............",
+        ".......####....",
         "...............",
         "..............."
     },
     {
         "...............",
         "..A............",
+        "..#####........",
         "...............",
-        ".....####......",
-        "...............",
-        "...............",
-        "...............",
+        "......###......",
         "...............",
         "...............",
+        "..###..........",
         "...............",
         "...............",
+        "......###......",
         "...............",
         "...............",
-        "......####.....",
-        "...............",
-        "...............",
+        "........#####..",
         "...............",
         "............B..",
         "...............",
-        "..............."
-    },
-    {
-        "...............",
-        "...............",
-        "...###.........",
-        "...............",
-        "...............",
-        "...............",
-        "...........###.",
-        "...............",
-        "...............",
-        "...............",
-        "...............",
-        "...............",
-        ".###...........",
-        "...............",
-        "...............",
-        "...............",
-        ".........###...",
         "...............",
         "...............",
         "..............."
     },
     {
         "...............",
-        ".###.....###...",
+        "..##.....##....",
+        "...............",
+        "....#.....#....",
+        "...............",
+        "......###......",
+        ".....#...#.....",
+        "....#.....#....",
+        ".....#...#.....",
+        "......###......",
+        "...............",
+        "....#.....#....",
+        "...............",
+        "..##.....##....",
         "...............",
         "...............",
-        ".....###.......",
         "...............",
         "...............",
-        "...#.......#...",
-        "...#.......#...",
-        "...............",
-        "...............",
-        "...#.......#...",
-        "...#.......#...",
-        "...............",
-        ".......###.....",
-        "...............",
-        "...............",
-        "...###.....###.",
         "...............",
         "..............."
+    },
+    {
+        "...............",
+        ".###...###.....",
+        ".#.....#......",
+        ".#..###........",
+        ".#............",
+        ".###...####...",
+        ".........#....",
+        "....#####.....",
+        "....#.........",
+        "....#..###....",
+        "....#..#......",
+        "....####......",
+        "..............",
+        "..#######.....",
+        "..#...........",
+        "..#...........",
+        "..#####.......",
+        "..............",
+        ".........###..",
+        ".............."
     }
 };
 
-static const u8 level_target[LEVEL_COUNT] = {3, 4, 4, 6, 5};
+static const u8 level_target[LEVEL_COUNT] = {3, 4, 4, 5, 5};
 static const u8 level_time_limit[LEVEL_COUNT] = {0, 0, 0, 0, 45};
-
 
 // ��������ߵ�ר���ṹ��
 typedef struct {
@@ -316,7 +315,7 @@ typedef struct {
 PlayerSnake players[2];  // players[0]�ǰ������, players[1]����ť���
 u8 game_mode = 1;
 u8 starve_enabled = 0;
-u16 match_timer_s = 120; // ˫��ģʽ2����ȫ�ֵ���ʱ
+u16 match_timer_s = 60; // ˫��ģʽ2����ȫ�ֵ���ʱ
 static u8 food_x;
 static u8 food_y;
 static u8 food_type;
@@ -734,58 +733,55 @@ static void Snake_DrawHomeFrame(u16 x1, u16 y1, u16 x2, u16 y2, u16 color)
 
 
 
-static void Snake_DrawHomeSnake(void)
+static void Snake_DrawModeHeader(void)
 {
-    u8 i;
-    const u16 sx[9] = {38, 54, 70, 86, 102, 118, 134, 150, 166};
-    const u16 sy[9] = {104, 104, 104, 92, 92, 92, 104, 104, 104};
+    POINT_COLOR = CYAN;
+    LCD_DrawLine(0, 80, LCD_W - 1, 80);
+    LCD_DrawLine(0, 122, LCD_W - 1, 122);
 
-    for (i = 0; i < 9; i++) {
-        LCD_Fill(sx[i], sy[i], (u16)(sx[i] + 13), (u16)(sy[i] + 13),
-                 (i == 8) ? YELLOW : GREEN);
-        POINT_COLOR = BLACK;
-        LCD_DrawRectangle(sx[i], sy[i], (u16)(sx[i] + 13), (u16)(sy[i] + 13));
-    }
+    POINT_COLOR = HOME_GOLD;
+    LCD_DrawLine(10, 88, 20, 88);
+    LCD_DrawLine(20, 88, 25, 96);
+    LCD_DrawLine(25, 96, 25, 106);
+    LCD_DrawLine(25, 106, 20, 114);
+    LCD_DrawLine(20, 114, 10, 114);
 
-    LCD_Fill(176, 108, 180, 112, RED);
-    LCD_Fill(170, 98, 172, 100, BLACK);
+    LCD_DrawLine(LCD_W - 11, 88, LCD_W - 21, 88);
+    LCD_DrawLine(LCD_W - 21, 88, LCD_W - 26, 96);
+    LCD_DrawLine(LCD_W - 26, 96, LCD_W - 26, 106);
+    LCD_DrawLine(LCD_W - 26, 106, LCD_W - 21, 114);
+    LCD_DrawLine(LCD_W - 21, 114, LCD_W - 11, 114);
+
+    Snake_ShowTextCenter(90, 16, "SYSTEM.MODE_SELECT", YELLOW, HOME_BLUE, 1);
+    Snake_ShowTextCenter(108, 12, ">>> INITIALIZE PROTOCOL <<<", LGRAY, HOME_BLUE, 1);
 }
 
 static void Snake_DrawHomeLevels(u8 selected)
 {
     u8 i;
     u16 x;
-    u16 color;
+    const char *lvl_names[] = {"BASIC","WALL","PORTAL","ITEM","TIME"};
 
-    LCD_Fill(18, 142, 221, 236, HOME_PANEL);
-    Snake_DrawHomeFrame(18, 142, 221, 236, HOME_TEAL);
-
-    Snake_ShowTextCenter(154, 16, "FIVE STAGE ROUTE", WHITE, HOME_PANEL, 1);
+    LCD_Fill(18, 142, 221, 250, HOME_PANEL);
+    Snake_DrawHomeFrame(18, 142, 221, 250, HOME_TEAL);
 
     for (i = 0; i < LEVEL_COUNT; i++) {
         x = (u16)(30 + i * 36);
-        if (i == 0) {
-            color = GREEN;
-        } else if (i == 1) {
-            color = CYAN;
-        } else if (i == 2) {
-            color = HOME_GOLD;
-        } else if (i == 3) {
-            color = MAGENTA;
-        } else {
-            color = RED;
-        }
 
-        LCD_Fill(x, 200, (u16)(x + 24), 222, color);
+        LCD_Fill(x, 175, (u16)(x + 24), 197, GREEN);
         POINT_COLOR = WHITE;
-        LCD_DrawRectangle(x, 200, (u16)(x + 24), 222);
-        BACK_COLOR = color;
+        LCD_DrawRectangle(x, 175, (u16)(x + 24), 197);
+        BACK_COLOR = GREEN;
         POINT_COLOR = BLACK;
-        LCD_ShowNum((u16)(x + 8), 204, (u32)(i + 1), 1, 16);
+        LCD_ShowNum((u16)(x + 8), 179, (u32)(i + 1), 1, 16);
+
+        POINT_COLOR = WHITE;
+        BACK_COLOR = HOME_PANEL;
+        LCD_ShowString((u16)(x - 2), 210, 12, (u8 *)lvl_names[i], 0);
     }
 
     x = (u16)(30 + selected * 36);
-    Snake_DrawHomeFrame((u16)(x - 4), 196, (u16)(x + 28), 226, HOME_GOLD);
+    Snake_DrawHomeFrame((u16)(x - 4), 171, (u16)(x + 28), 201, HOME_GOLD);
 }
 
 static void Snake_DrawVolumeBar(void)
@@ -998,14 +994,10 @@ static void Snake_ShowHome(void)
     LCD_Fill(0, 78, LCD_W - 1, 124, HOME_BLUE);
     LCD_Fill(0, 124, LCD_W - 1, LCD_H - 1, BLACK);
 
-    POINT_COLOR = GRAYBLUE;
-    for (i = 0; i < 6; i++) {
-        LCD_DrawLine((u16)(i * 46), 76, (u16)(i * 46 + 24), 122);
-    }
-
     Snake_ShowTextCenter(20, 16, "SnakePilot", WHITE, HOME_NAVY, 1);
+    Snake_ShowTextCenter(42, 12, "STM32 SMART SNAKE", CYAN, HOME_NAVY, 1);
+    Snake_DrawModeHeader();
 
-    Snake_DrawHomeSnake();
 
     Snake_PlayBGM();
 
@@ -1064,7 +1056,7 @@ static void Snake_ShowHome(void)
                                 while (Snake_KeyReadRaw() & KEY_UP_MASK) Snake_MusicTick(20);
                                 game_mode = 2;
                                 starve_enabled = sub_sel;
-                                match_timer_s = 120;
+                                match_timer_s = 60;
                                 start_level = 0;
                                 Delay_ms(120);
                                 LCD_Clear(BLACK);
@@ -1089,13 +1081,10 @@ static void Snake_ShowHome(void)
                         LCD_Clear(BLACK);
                         LCD_Fill(0, 0, LCD_W - 1, 78, HOME_NAVY);
                         LCD_Fill(0, 78, LCD_W - 1, 124, HOME_BLUE);
-                        POINT_COLOR = GRAYBLUE;
-                        for (j = 0; j < 6; j++) {
-                            LCD_DrawLine((u16)(j * 46), 76, (u16)(j * 46 + 24), 122);
-                        }
                         Snake_ShowTextCenter(20, 16, "SnakePilot", WHITE, HOME_NAVY, 1);
+                        Snake_ShowTextCenter(42, 12, "STM32 SMART SNAKE", CYAN, HOME_NAVY, 1);
+                        Snake_DrawModeHeader();
 
-                        Snake_DrawHomeSnake();
                         
                         last_menu_selected = 0xff; // ǿ���ػ�˵�
                         Snake_PlayBGM();
