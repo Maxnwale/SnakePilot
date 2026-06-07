@@ -4,7 +4,7 @@
 #include "string.h"
 //#include "delay.h"
 /*****************************************************/
-#include "pic.h"
+//#include "pic.h"
 
 #include "lcd.h"
 #include "stdlib.h"
@@ -1304,34 +1304,6 @@ void Chinese_Font_test(void)
 #define picx0  20
 #define picy0  50
 
-
-void Pic_test(void)
-{
-	DrawTestPage("≤‚ ‘6:Õº∆¨œ‘ æ≤‚ ‘");
-	LCD_Fill(0,20,lcddev.width,lcddev.height-20,WHITE);
-	Gui_Drawbmp16(picx0,picy0,gImage_qq);
-	Show_Str(picx0+12,picy0+45,BLUE,YELLOW,"QQ1",16,1);
-	Gui_Drawbmp16(picx0+60,picy0,gImage_qq);
-	Show_Str(picx0+60+12,picy0+45,BLUE,YELLOW,"QQ2",16,1);
-	Gui_Drawbmp16(picx0+60*2,picy0,gImage_qq);
-	Show_Str(picx0+60*2+12,picy0+45,BLUE,YELLOW,"QQ3",16,1);
-	Gui_Drawbmp16(picx0+60*3,picy0,gImage_qq);
-	Show_Str(picx0+60*3+12,picy0+45,BLUE,YELLOW,"QQ4",16,1);
-	Gui_Drawbmp16(picx0+60*4,picy0,gImage_qq);
-	Show_Str(picx0+60*4+12,picy0+45,BLUE,YELLOW,"QQ5",16,1);
-	
-	Gui_Drawbmp16(picx0,picy0+70,gImage_qq);
-	Show_Str(picx0+12,picy0+70+45,BLUE,YELLOW,"QQ6",16,1);
-	Gui_Drawbmp16(picx0+60,picy0+70,gImage_qq);
-	Show_Str(picx0+60+12,picy0+70+45,BLUE,YELLOW,"QQ7",16,1);
-	Gui_Drawbmp16(picx0+60*2,picy0+70,gImage_qq);
-	Show_Str(picx0+60*2+12,picy0+70+45,BLUE,YELLOW,"QQ8",16,1);
-	Gui_Drawbmp16(picx0+60*3,picy0+70,gImage_qq);
-	Show_Str(picx0+60*3+12,picy0+70+45,BLUE,YELLOW,"QQ9",16,1);
-	Gui_Drawbmp16(picx0+60*4,picy0+70,gImage_qq);
-	Show_Str(picx0+60*4+12,picy0+70+45,BLUE,YELLOW,"QQ10",16,1);
-	
-}
 
 
 

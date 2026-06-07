@@ -79,6 +79,7 @@
 #define AUDIO_DAC_CENTER  2047
 #define AUDIO_DAC_DHR12R2 ((u32)0x40007414)
 
+#define STARVE_STEPS    10
 #define FOOD_NORMAL     0
 #define FOOD_POISON     1
 #define FOOD_BONUS      2
@@ -112,65 +113,7 @@ typedef struct {
     u8 count;
 } LevelMusic;
 
-static const MusicNote music_level1[] = {
-    {NOTE_C4, 260}, {NOTE_E4, 180}, {NOTE_G4, 260}, {NOTE_C5, 380},
-    {NOTE_B4, 180}, {NOTE_G4, 220}, {NOTE_A4, 340}, {NOTE_REST, 70},
-    {NOTE_D4, 240}, {NOTE_F4, 180}, {NOTE_A4, 260}, {NOTE_D5, 360},
-    {NOTE_C5, 180}, {NOTE_A4, 220}, {NOTE_B4, 340}, {NOTE_REST, 70},
-    {NOTE_E4, 240}, {NOTE_G4, 180}, {NOTE_C5, 300}, {NOTE_E5, 400},
-    {NOTE_D5, 180}, {NOTE_C5, 220}, {NOTE_A4, 320}, {NOTE_REST, 80},
-    {NOTE_F4, 220}, {NOTE_A4, 160}, {NOTE_D5, 300}, {NOTE_C5, 220},
-    {NOTE_B4, 200}, {NOTE_G4, 220}, {NOTE_C5, 520}, {NOTE_REST, 120}
-};
 
-static const MusicNote music_level2[] = {
-    {NOTE_D3, 520}, {NOTE_A3, 260}, {NOTE_D4, 520}, {NOTE_F4, 280},
-    {NOTE_E4, 260}, {NOTE_C4, 360}, {NOTE_REST, 110},
-    {NOTE_AS3, 460}, {NOTE_F4, 260}, {NOTE_AS4, 420}, {NOTE_A4, 220},
-    {NOTE_G4, 340}, {NOTE_D4, 380}, {NOTE_REST, 100},
-    {NOTE_C4, 360}, {NOTE_G3, 240}, {NOTE_C4, 260}, {NOTE_E4, 360},
-    {NOTE_F4, 220}, {NOTE_E4, 260}, {NOTE_D4, 520}, {NOTE_REST, 120},
-    {NOTE_D3, 240}, {NOTE_REST, 60}, {NOTE_D3, 240}, {NOTE_A3, 360},
-    {NOTE_C4, 260}, {NOTE_F4, 360}, {NOTE_D4, 640}, {NOTE_REST, 160}
-};
-
-static const MusicNote music_level3[] = {
-    {NOTE_E4, 360}, {NOTE_B4, 260}, {NOTE_FS5, 540}, {NOTE_REST, 80},
-    {NOTE_G5, 180}, {NOTE_FS5, 180}, {NOTE_E5, 380}, {NOTE_B4, 300},
-    {NOTE_CS4, 340}, {NOTE_GS4, 260}, {NOTE_DS5, 520}, {NOTE_REST, 90},
-    {NOTE_E5, 180}, {NOTE_DS5, 180}, {NOTE_CS5, 360}, {NOTE_GS4, 320},
-    {NOTE_A3, 320}, {NOTE_E4, 240}, {NOTE_B4, 480}, {NOTE_CS5, 220},
-    {NOTE_E5, 300}, {NOTE_FS5, 520}, {NOTE_REST, 120},
-    {NOTE_B3, 300}, {NOTE_FS4, 220}, {NOTE_CS5, 420}, {NOTE_B4, 240},
-    {NOTE_GS4, 300}, {NOTE_E4, 620}, {NOTE_REST, 160}
-};
-
-static const MusicNote music_level4[] = {
-    {NOTE_A3, 180}, {NOTE_REST, 40}, {NOTE_E4, 180}, {NOTE_A4, 220},
-    {NOTE_C5, 180}, {NOTE_E5, 260}, {NOTE_D5, 140}, {NOTE_C5, 300},
-    {NOTE_REST, 70},
-    {NOTE_GS3, 180}, {NOTE_REST, 40}, {NOTE_E4, 180}, {NOTE_GS4, 220},
-    {NOTE_B4, 180}, {NOTE_E5, 260}, {NOTE_D5, 140}, {NOTE_B4, 300},
-    {NOTE_REST, 70},
-    {NOTE_F3, 160}, {NOTE_C4, 160}, {NOTE_F4, 220}, {NOTE_A4, 180},
-    {NOTE_C5, 300}, {NOTE_AS4, 150}, {NOTE_A4, 260}, {NOTE_REST, 60},
-    {NOTE_E4, 160}, {NOTE_GS4, 160}, {NOTE_B4, 220}, {NOTE_E5, 340},
-    {NOTE_GS5, 180}, {NOTE_E5, 180}, {NOTE_C5, 520}, {NOTE_REST, 130}
-};
-
-static const MusicNote music_level5[] = {
-    {NOTE_C3, 180}, {NOTE_REST, 45}, {NOTE_C3, 180}, {NOTE_REST, 80},
-    {NOTE_G3, 360}, {NOTE_DS4, 520}, {NOTE_D4, 260}, {NOTE_C4, 620},
-    {NOTE_REST, 130},
-    {NOTE_C3, 150}, {NOTE_REST, 40}, {NOTE_C3, 150}, {NOTE_REST, 60},
-    {NOTE_G3, 300}, {NOTE_F4, 420}, {NOTE_DS4, 260}, {NOTE_D4, 620},
-    {NOTE_REST, 110},
-    {NOTE_C3, 130}, {NOTE_REST, 35}, {NOTE_C3, 130}, {NOTE_G3, 240},
-    {NOTE_C4, 240}, {NOTE_G4, 480}, {NOTE_FS4, 180}, {NOTE_F4, 360},
-    {NOTE_DS4, 300}, {NOTE_C4, 660}, {NOTE_REST, 140},
-    {NOTE_C5, 180}, {NOTE_B4, 150}, {NOTE_AS4, 240}, {NOTE_G4, 320},
-    {NOTE_DS5, 340}, {NOTE_D5, 300}, {NOTE_C5, 760}, {NOTE_REST, 180}
-};
 
 static const MusicNote music_home[] = {
     {NOTE_E3, 760}, {NOTE_REST, 110}, {NOTE_B3, 520}, {NOTE_E4, 760},
@@ -183,12 +126,52 @@ static const MusicNote music_home[] = {
     {NOTE_B4, 920}, {NOTE_G4, 520}, {NOTE_E4, 1120}, {NOTE_REST, 260}
 };
 
+// Two Tigers (两只老虎)
+static const MusicNote music_tigers[] = {
+    {NOTE_C4,300},{NOTE_D4,300},{NOTE_E4,300},{NOTE_C4,300},
+    {NOTE_C4,300},{NOTE_D4,300},{NOTE_E4,300},{NOTE_C4,300},
+    {NOTE_E4,300},{NOTE_F4,300},{NOTE_G4,600},{NOTE_REST,80},
+    {NOTE_E4,300},{NOTE_F4,300},{NOTE_G4,600},{NOTE_REST,80},
+    {NOTE_G4,200},{NOTE_A4,200},{NOTE_G4,200},{NOTE_F4,200},{NOTE_E4,300},{NOTE_C4,300},
+    {NOTE_G4,200},{NOTE_A4,200},{NOTE_G4,200},{NOTE_F4,200},{NOTE_E4,300},{NOTE_C4,300},
+    {NOTE_C4,300},{NOTE_G3,300},{NOTE_C4,600},{NOTE_REST,80},
+    {NOTE_C4,300},{NOTE_G3,300},{NOTE_C4,600},{NOTE_REST,120}
+};
+
+// Twinkle Star (小星星)
+static const MusicNote music_twinkle[] = {
+    {NOTE_C4,400},{NOTE_C4,400},{NOTE_G4,400},{NOTE_G4,400},
+    {NOTE_A4,400},{NOTE_A4,400},{NOTE_G4,800},{NOTE_REST,80},
+    {NOTE_F4,400},{NOTE_F4,400},{NOTE_E4,400},{NOTE_E4,400},
+    {NOTE_D4,400},{NOTE_D4,400},{NOTE_C4,800},{NOTE_REST,80},
+    {NOTE_G4,400},{NOTE_G4,400},{NOTE_F4,400},{NOTE_F4,400},
+    {NOTE_E4,400},{NOTE_E4,400},{NOTE_D4,800},{NOTE_REST,80},
+    {NOTE_G4,400},{NOTE_G4,400},{NOTE_F4,400},{NOTE_F4,400},
+    {NOTE_E4,400},{NOTE_E4,400},{NOTE_D4,800},{NOTE_REST,80},
+    {NOTE_C4,400},{NOTE_C4,400},{NOTE_G4,400},{NOTE_G4,400},
+    {NOTE_A4,400},{NOTE_A4,400},{NOTE_G4,800},{NOTE_REST,80},
+    {NOTE_F4,400},{NOTE_F4,400},{NOTE_E4,400},{NOTE_E4,400},
+    {NOTE_D4,400},{NOTE_D4,400},{NOTE_C4,800},{NOTE_REST,120}
+};
+
+// Ode to Joy (欢乐颂)
+static const MusicNote music_ode[] = {
+    {NOTE_E4,350},{NOTE_E4,350},{NOTE_F4,350},{NOTE_G4,350},
+    {NOTE_G4,350},{NOTE_F4,350},{NOTE_E4,350},{NOTE_D4,350},
+    {NOTE_C4,350},{NOTE_C4,350},{NOTE_D4,350},{NOTE_E4,350},
+    {NOTE_E4,500},{NOTE_D4,200},{NOTE_D4,800},{NOTE_REST,100},
+    {NOTE_E4,350},{NOTE_E4,350},{NOTE_F4,350},{NOTE_G4,350},
+    {NOTE_G4,350},{NOTE_F4,350},{NOTE_E4,350},{NOTE_D4,350},
+    {NOTE_C4,350},{NOTE_C4,350},{NOTE_D4,350},{NOTE_E4,350},
+    {NOTE_D4,500},{NOTE_C4,200},{NOTE_C4,800},{NOTE_REST,120}
+};
+
 static const LevelMusic level_music[LEVEL_COUNT] = {
-    {music_level1, MUSIC_COUNT(music_level1)},
-    {music_level2, MUSIC_COUNT(music_level2)},
-    {music_level3, MUSIC_COUNT(music_level3)},
-    {music_level4, MUSIC_COUNT(music_level4)},
-    {music_level5, MUSIC_COUNT(music_level5)}
+    {music_tigers,  MUSIC_COUNT(music_tigers)},
+    {music_twinkle, MUSIC_COUNT(music_twinkle)},
+    {music_ode,     MUSIC_COUNT(music_ode)},
+    {music_tigers,  MUSIC_COUNT(music_tigers)},
+    {music_twinkle, MUSIC_COUNT(music_twinkle)}
 };
 
 static const u16 audio_sine_base[AUDIO_WAVE_POINTS] = {
@@ -315,13 +298,6 @@ static const char level_map[LEVEL_COUNT][GRID_ROWS][GRID_COLS + 1] = {
 
 static const u8 level_target[LEVEL_COUNT] = {3, 4, 4, 6, 5};
 static const u8 level_time_limit[LEVEL_COUNT] = {0, 0, 0, 0, 45};
-static const char *level_name[LEVEL_COUNT] = {
-    "BASIC",
-    "WALL",
-    "PORTAL",
-    "ITEM",
-    "TIME"
-};
 
 
 // ��������ߵ�ר���ṹ��
@@ -338,11 +314,16 @@ typedef struct {
 } PlayerSnake;
 
 PlayerSnake players[2];  // players[0]�ǰ������, players[1]����ť���
-u8 game_mode = 1;        // 1: ���˴���, 2: ˫�˶�ս
+u8 game_mode = 1;
+u8 starve_enabled = 0;
 u16 match_timer_s = 120; // ˫��ģʽ2����ȫ�ֵ���ʱ
 static u8 food_x;
 static u8 food_y;
 static u8 food_type;
+static u8 food2_x;
+static u8 food2_y;
+static u8 food2_active;
+static u8 starve_counter[2];
 static u16 high_score;
 static u8 lives;
 static u8 level_index;
@@ -367,6 +348,7 @@ static u8 knob_adc_channel = ADC_Channel_3;
 static u16 knob_last_value;
 //static u8 sound_volume = VOLUME_DEFAULT;
 static u8 sound_volume = 0;
+static u8 bgm_index = 0;
 static u8 paused;
 static u8 pause_lock;
 static u8 exit_to_home;
@@ -645,13 +627,17 @@ static void Snake_MusicSelect(const MusicNote *notes, u8 count)
     Snake_AudioStop();
 }
 
+static void Snake_PlayBGM(void)
+{
+    const MusicNote *bgm_table[3] = {music_tigers, music_twinkle, music_ode};
+    u8 bgm_counts[3] = {MUSIC_COUNT(music_tigers), MUSIC_COUNT(music_twinkle), MUSIC_COUNT(music_ode)};
+    Snake_MusicSelect(bgm_table[bgm_index], bgm_counts[bgm_index]);
+}
+
 static void Snake_MusicSetLevel(u8 lv)
 {
-    if (lv >= LEVEL_COUNT) {
-        lv = LEVEL_COUNT - 1;
-    }
-
-    Snake_MusicSelect(level_music[lv].notes, level_music[lv].count);
+    (void)lv;
+    Snake_PlayBGM();
 }
 
 static void Snake_MusicLoadNextNote(void)
@@ -775,7 +761,6 @@ static void Snake_DrawHomeLevels(u8 selected)
     Snake_DrawHomeFrame(18, 142, 221, 236, HOME_TEAL);
 
     Snake_ShowTextCenter(154, 16, "FIVE STAGE ROUTE", WHITE, HOME_PANEL, 1);
-    Snake_ShowTextCenter(176, 12, "obstacles  speed  score", LGRAY, HOME_PANEL, 1);
 
     for (i = 0; i < LEVEL_COUNT; i++) {
         x = (u16)(30 + i * 36);
@@ -827,13 +812,21 @@ static void Snake_ShowSettings(void)
 {
     u8 last_volume = 0xff;
     u8 raw;
+    const char *bgm_names[] = {"TIGERS","TWINKLE","ODE"};
 
     LCD_Clear(BLACK);
-    LCD_Fill(0, 0, LCD_W - 1, 76, HOME_NAVY);
-    Snake_ShowTextCenter(22, 16, "SETTINGS", WHITE, HOME_NAVY, 1);
-    Snake_ShowTextCenter(48, 12, "Knob changes volume", CYAN, HOME_NAVY, 1);
+    LCD_Fill(0, 0, LCD_W - 1, 56, HOME_NAVY);
+    Snake_ShowTextCenter(14, 16, "SETTINGS", WHITE, HOME_NAVY, 1);
+    Snake_ShowTextCenter(36, 12, "Knob:Vol  KEY2:BGM  KEY1:OK", CYAN, HOME_NAVY, 1);
+
     Snake_DrawVolumeBar();
-    Snake_ShowTextCenter(250, 12, "KEY1: Return", LGRAY, BLACK, 1);
+    // BGM label
+    POINT_COLOR = WHITE;
+    BACK_COLOR = BLACK;
+    LCD_ShowString(30, 218, 16, (u8 *)"BGM:", 0);
+    LCD_ShowString(80, 218, 16, (u8 *)bgm_names[bgm_index], 0);
+
+    Snake_ShowTextCenter(280, 12, "KEY1: Return", LGRAY, BLACK, 1);
 
     while (Snake_KeyReadRaw() & KEY_UP_MASK) {
         Delay_ms(20);
@@ -841,28 +834,37 @@ static void Snake_ShowSettings(void)
 
     while (1) {
         sound_volume = (u8)((Snake_KnobRead() * (VOLUME_MAX + 1UL)) / 4096UL);
-        if (sound_volume > VOLUME_MAX) {
-            sound_volume = VOLUME_MAX;
-        }
+        if (sound_volume > VOLUME_MAX) sound_volume = VOLUME_MAX;
 
         if (sound_volume != last_volume) {
             Snake_DrawVolumeBar();
             last_volume = sound_volume;
             Snake_AudioUpdateWave();
-            if (audio_playing && music_freq != NOTE_REST) {
+            if (audio_playing && music_freq != NOTE_REST)
                 Snake_AudioSet(music_freq);
-            }
-            if (sound_volume != 0) {
+            if (sound_volume != 0)
                 Snake_PlayTone(NOTE_C6, 25);
-            }
         }
 
         raw = Snake_KeyReadRaw();
+
+        // KEY2: cycle BGM
+        if (raw & KEY_DOWN_MASK) {
+            while (Snake_KeyReadRaw() & KEY_DOWN_MASK) Delay_ms(20);
+            bgm_index = (bgm_index + 1) % 3;
+            Snake_AudioStop();
+            Snake_PlayBGM();
+            BACK_COLOR = BLACK;
+            LCD_Fill(80, 218, 200, 234, BLACK);
+            POINT_COLOR = WHITE;
+            LCD_ShowString(80, 218, 16, (u8 *)bgm_names[bgm_index], 0);
+        }
+
+        // KEY1: return
         if (raw & KEY_UP_MASK) {
-            while (Snake_KeyReadRaw() & KEY_UP_MASK) {
-                Delay_ms(20);
-            }
+            while (Snake_KeyReadRaw() & KEY_UP_MASK) Delay_ms(20);
             LCD_Clear(BLACK);
+            Snake_AudioStop();
             Snake_KeyReset();
             Snake_KnobReset();
             return;
@@ -1005,7 +1007,7 @@ static void Snake_ShowHome(void)
 
     Snake_DrawHomeSnake();
 
-    Snake_MusicSelect(music_home, MUSIC_COUNT(music_home));
+    Snake_PlayBGM();
 
     while (Snake_KeyReadRaw() & KEY_UP_MASK) {
         Snake_MusicTick(20);
@@ -1038,16 +1040,46 @@ static void Snake_ShowHome(void)
                         last_level_selected = 0xff; // ǿ���ػ�ѡ��UI
                     } 
                     else if (menu_selected == 1) {
-                        // ѡ�� 2P��ֱ�ӿ�ʼ˫�˶�ս
-                        game_mode = 2;
-                        match_timer_s = 120;
-                        start_level = 0;
-                        Delay_ms(120);
-                        LCD_Clear(BLACK);
-                        Snake_AudioStop();
-                        Snake_KeyReset();
-                        return;
-                    } 
+                        u8 sub_sel = 0;
+                        u8 rk;
+                        LCD_Fill(0, 125, LCD_W - 1, LCD_H - 1, BLACK);
+                        Snake_ShowTextCenter(150, 16, "2P MODE", WHITE, BLACK, 1);
+                        while (1) {
+                            rk = Snake_KeyReadRaw();
+                            LCD_Fill(40, 180, 200, 210, (sub_sel == 0) ? HOME_GOLD : HOME_PANEL);
+                            LCD_DrawRectangle(40, 180, 200, 210);
+                            Snake_ShowTextCenter(188, 16, "NORMAL", (sub_sel == 0) ? BLACK : WHITE,
+                                               (sub_sel == 0) ? HOME_GOLD : HOME_PANEL, 1);
+                            LCD_Fill(40, 220, 200, 250, (sub_sel == 1) ? HOME_GOLD : HOME_PANEL);
+                            LCD_DrawRectangle(40, 220, 200, 250);
+                            Snake_ShowTextCenter(228, 16, "STARVE", (sub_sel == 1) ? BLACK : WHITE,
+                                               (sub_sel == 1) ? HOME_GOLD : HOME_PANEL, 1);
+                            Snake_ShowTextCenter(280, 12, "K2:Switch  KEY1:OK  KEY4:Back", LGRAY, BLACK, 1);
+                            Snake_MusicTick(20);
+
+                            if (rk & KEY_DOWN_MASK) { sub_sel = !sub_sel;
+                                while (Snake_KeyReadRaw() & KEY_DOWN_MASK) Snake_MusicTick(20); }
+                            if (rk & KEY_UP_MASK) {
+                                Snake_Beep(60);
+                                while (Snake_KeyReadRaw() & KEY_UP_MASK) Snake_MusicTick(20);
+                                game_mode = 2;
+                                starve_enabled = sub_sel;
+                                match_timer_s = 120;
+                                start_level = 0;
+                                Delay_ms(120);
+                                LCD_Clear(BLACK);
+                                Snake_AudioStop();
+                                Snake_KeyReset();
+                                return;
+                            }
+                            if (rk & KEY_RIGHT_MASK) {
+                                while (Snake_KeyReadRaw() & KEY_RIGHT_MASK) Snake_MusicTick(20);
+                                break;
+                            }
+                        }
+                        last_menu_selected = 0xff;
+                        Snake_DrawMainMenu(menu_selected);
+                    }
                     else if (menu_selected == 2) {
                         // ѡ�����ã�������������
                         Snake_AudioStop();
@@ -1066,7 +1098,7 @@ static void Snake_ShowHome(void)
                         Snake_DrawHomeSnake();
                         
                         last_menu_selected = 0xff; // ǿ���ػ�˵�
-                        Snake_MusicSelect(music_home, MUSIC_COUNT(music_home));
+                        Snake_PlayBGM();
                     }
                 }
             } 
@@ -1193,6 +1225,9 @@ static void Snake_DrawFood(void)
         Snake_DrawCell(food_x, food_y, CYAN);
     } else {
         Snake_DrawCell(food_x, food_y, RED);
+    }
+    if (food2_active) {
+        Snake_DrawCell(food2_x, food2_y, RED);
     }
 }
 
@@ -1370,6 +1405,7 @@ static void Snake_ResetSnake(void)
         players[p].next_dir = DIR_RIGHT;
         players[p].is_dead = 0;
         players[p].respawn_timer = 0;
+        starve_counter[p] = 0;
 
         players[p].x[0] = 7;
         players[p].y[0] = (p == 0) ? 10 : 5; 
@@ -1390,6 +1426,7 @@ static void Snake_StartLevel(u8 lv)
 {
     level_index = lv;
     level_score = 0;
+    food2_active = 0;
     time_left = level_time_limit[level_index];
     Snake_SetStatus("K3 PAUSE");
     Snake_MusicSetLevel(level_index);
@@ -1605,7 +1642,7 @@ static u8 Snake_Step(void)
         }
 
         // Ԥ�⣺�Ƿ���˴�����
-        if (cell == 'A' || cell == 'B') {
+        if (game_mode == 2 && (cell == 'A' || cell == 'B')) {
             tx = (u8)nx[p];
             ty = (u8)ny[p];
             if (Snake_FindOtherPortal(cell, &tx, &ty)) {
@@ -1630,7 +1667,8 @@ static u8 Snake_Step(void)
     for (p = 0; p < game_mode; p++) {
         if (players[p].is_dead || dead_this_turn[p]) continue;
 
-        eat[p] = (nx[p] == food_x && ny[p] == food_y);
+        eat[p] = ((nx[p] == food_x && ny[p] == food_y) ||
+                   (food2_active && nx[p] == food2_x && ny[p] == food2_y));
         check_len_self = eat[p] ? players[p].len : (players[p].len - 1);
 
         if (Snake_HitPlayer((u8)nx[p], (u8)ny[p], p, check_len_self)) {
@@ -1700,7 +1738,32 @@ static u8 Snake_Step(void)
                 level_done = 1; 
             }
 
-            Snake_PlaceFood(); 
+            Snake_PlaceFood();
+        }
+
+        if (eat[p] && food2_active && nx[p] == food2_x && ny[p] == food2_y)
+            food2_active = 0;
+
+        if (game_mode == 2 && starve_enabled && !eat[p]) {
+            starve_counter[p]++;
+            if (starve_counter[p] >= STARVE_STEPS) {
+                starve_counter[p] = 0;
+                if (players[p].len > 2) {
+                    food2_x = players[p].x[players[p].len - 1];
+                    food2_y = players[p].y[players[p].len - 1];
+                    food2_active = 1;
+                    players[p].len--;
+                    Snake_SetStatus(p == 0 ? "P1 STARVE" : "P2 STARVE");
+                } else {
+                    players[p].is_dead = 1;
+                    players[p].respawn_timer = 5000;
+                    Snake_SetStatus(p == 0 ? "P1 STARVED!" : "P2 STARVED!");
+                    Snake_PlayTone(NOTE_C4, 150);
+                    continue;
+                }
+            }
+        } else if (eat[p]) {
+            starve_counter[p] = 0;
         }
     }
 
