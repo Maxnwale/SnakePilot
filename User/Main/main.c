@@ -1,6 +1,7 @@
 #include "stm32f10x.h"
 #include "hw_config.h"
 #include "lcd.h"
+#include <string.h>
 
 #define GRID_COLS       15
 #define GRID_ROWS       20
@@ -322,31 +323,6 @@ static const char *level_name[LEVEL_COUNT] = {
     "TIME"
 };
 
-static const u16 home_author_glyphs[5][16] = {
-    {
-        0x0880, 0x1980, 0x11FC, 0x3380, 0x3280, 0x7480, 0x50F8, 0x1080,
-        0x1080, 0x10FC, 0x1080, 0x1080, 0x1080, 0x0080, 0x0000, 0x0000
-    },
-    {
-        0x0300, 0x0308, 0x1FD8, 0x0330, 0x0360, 0x7FFC, 0x0300, 0x0FF0,
-        0x1810, 0x6FF0, 0x0810, 0x0810, 0x0FF0, 0x0000, 0x0000, 0x0000
-    },
-    // �� 1 ���֣�"��"
-    {
-        0x0021, 0x0021, 0x0122, 0x7922, 0x4924, 0x4928, 0x4930, 0x49E0,
-        0x4930, 0x4928, 0x4924, 0x7922, 0x0122, 0x0021, 0x0021, 0x0000
-    },
-    // �� 2 ���֣�"��"
-    {
-        0x1010, 0x1061, 0x1382, 0x1004, 0x1018, 0x1FE0, 0x9000, 0x7002,
-        0x1001, 0x1FFE, 0x1000, 0x1200, 0x1180, 0x1070, 0x1000, 0x0000
-    },
-    // �� 3 ���֣�"��"
-    {
-        0x0000, 0x3FF0, 0x2020, 0x2020, 0x3FF0, 0x0000, 0x0008, 0x3FC8,
-        0x2048, 0x6848, 0xA648, 0x204A, 0x2149, 0x3F42, 0x007C, 0x0000
-    }
-};
 
 // ��������ߵ�ר���ṹ��
 typedef struct {
@@ -367,7 +343,6 @@ u16 match_timer_s = 120; // ˫��ģʽ2����ȫ�ֵ���ʱ
 static u8 food_x;
 static u8 food_y;
 static u8 food_type;
-static u16 score;
 static u16 high_score;
 static u8 lives;
 static u8 level_index;
@@ -771,39 +746,7 @@ static void Snake_DrawHomeFrame(u16 x1, u16 y1, u16 x2, u16 y2, u16 color)
                       (u16)(x2 - 2), (u16)(y2 - 2));
 }
 
-static void Snake_DrawHomeGlyph(u16 x, u16 y, u8 glyph, u16 fc, u16 bc)
-{
-    u8 i, j;
-    u16 bits;
 
-    for (i = 0; i < 16; i++) {
-        bits = home_author_glyphs[glyph][i];
-        for (j = 0; j < 16; j++) {
-            
-            // �������޸�����������ģ����ţ�ʹ�ò�ͬ������ϵ��
-            if (glyph < 2) {
-                // ��� 0 �� 1��"����"������ԭ���ߵġ�����ʽ���ϰ취
-                GUI_DrawPoint((u16)(x + j), (u16)(y + i),
-                              (bits & (u16)(0x8000 >> j)) ? fc : bc);
-            } else {
-                // ��� 2��3��4��"������"��������ġ�����ʽ���Խ��߷�ת����
-                GUI_DrawPoint((u16)(x + i), (u16)(y + j),
-                              (bits & (u16)(0x8000 >> j)) ? fc : bc);
-            }
-            
-        }
-    }
-}
-
-static void Snake_DrawHomeAuthor(u16 y)
-{
-    u8 i;
-    u16 x = 77;
-
-    for (i = 0; i < 5; i++) {
-        Snake_DrawHomeGlyph((u16)(x + i * 18), y, i, LGRAY, HOME_NAVY);
-    }
-}
 
 static void Snake_DrawHomeSnake(void)
 {
@@ -973,45 +916,52 @@ static void Snake_DrawTeamGlyph(u16 x, u16 y, u8 idx, u16 fc, u16 bc)
     }
 }
 
+static void Snake_DrawSchoolGlyph(u16 x, u16 y, u8 idx, u16 fc, u16 bc)
+{
+    u8 i, j;
+    u8 byte;
+    for (i = 0; i < 32; i++) {
+        byte = school_glyphs[idx][i];
+        for (j = 0; j < 8; j++) {
+            GUI_DrawPoint((u16)(x + (i & 1) * 8 + j),
+                          (u16)(y + i / 2),
+                          (byte & (0x80 >> j)) ? fc : bc);
+        }
+    }
+}
+
 static void Snake_ShowSplash(void)
 {
     u8 i;
+    u16 x;
     u16 name_x[3];
-    const char *labels[3] = {"YiLing", "XiaOC", "Maxnwale"};
-    u16 label_w;
 
     LCD_Clear(DARKBLUE);
 
     POINT_COLOR = WHITE;
     BACK_COLOR = DARKBLUE;
-    LCD_ShowString(52, 16, 24, (u8 *)"SnakePilot", 0);
+    LCD_ShowString(60, 14, 16, (u8 *)"SnakePilot", 0);
 
-    // Three names centered: 刘奕灵  夏鸥成  金宇凡
+    // Three team names
     name_x[0] = 36;
     name_x[1] = (u16)(name_x[0] + 48 + 12);
     name_x[2] = (u16)(name_x[1] + 48 + 12);
-
     for (i = 0; i < 3; i++)
-        Snake_DrawTeamGlyph((u16)(name_x[0] + i * 16), 65, i, WHITE, DARKBLUE);
+        Snake_DrawTeamGlyph((u16)(name_x[0] + i * 16), 45, i, WHITE, DARKBLUE);
     for (i = 0; i < 3; i++)
-        Snake_DrawTeamGlyph((u16)(name_x[1] + i * 16), 65, (u8)(4 + i), WHITE, DARKBLUE);
+        Snake_DrawTeamGlyph((u16)(name_x[1] + i * 16), 45, (u8)(4 + i), WHITE, DARKBLUE);
     for (i = 0; i < 3; i++)
-        Snake_DrawTeamGlyph((u16)(name_x[2] + i * 16), 65, (u8)(8 + i), WHITE, DARKBLUE);
+        Snake_DrawTeamGlyph((u16)(name_x[2] + i * 16), 45, (u8)(8 + i), WHITE, DARKBLUE);
 
-    POINT_COLOR = LGRAY;
-    BACK_COLOR = DARKBLUE;
-    for (i = 0; i < 3; i++) {
-        label_w = (u16)(strlen(labels[i]) * 6);
-        LCD_ShowString((u16)(name_x[i] + (48 - label_w) / 2), 90, 12,
-                       (u8 *)labels[i], 0);
-    }
+    // Row 1: 南京航空航天大学 (8 chars)
+    x = (u16)((240 - 8 * 16) / 2);
+    for (i = 0; i < 8; i++)
+        Snake_DrawSchoolGlyph((u16)(x + i * 16), 110, (u8)(9 + i), CYAN, DARKBLUE);
 
-    POINT_COLOR = CYAN;
-    BACK_COLOR = DARKBLUE;
-    LCD_ShowString(52, 140, 16, (u8 *)"NUAA", 0);
-
-    POINT_COLOR = LGRAY;
-    LCD_ShowString(30, 170, 12, (u8 *)"Embedded Course Design", 0);
+    // Row 2: 嵌入式课程设计 (7 chars)
+    x = (u16)((240 - 7 * 16) / 2);
+    for (i = 0; i < 7; i++)
+        Snake_DrawSchoolGlyph((u16)(x + i * 16), 140, i, CYAN, DARKBLUE);
 
     POINT_COLOR = WHITE;
     LCD_ShowString(50, 275, 12, (u8 *)"Press KEY1 to Enter", 0);
@@ -1025,6 +975,7 @@ static void Snake_ShowSplash(void)
     Delay_ms(200);
     Snake_KeyReset();
 }
+
 
 static void Snake_ShowHome(void)
 {
@@ -1051,7 +1002,7 @@ static void Snake_ShowHome(void)
     }
 
     Snake_ShowTextCenter(20, 16, "SnakePilot", WHITE, HOME_NAVY, 1);
-    Snake_ShowTextCenter(42, 12, "STM32 SMART SNAKE", CYAN, HOME_NAVY, 1);
+
     Snake_DrawHomeSnake();
 
     Snake_MusicSelect(music_home, MUSIC_COUNT(music_home));
@@ -1111,7 +1062,7 @@ static void Snake_ShowHome(void)
                             LCD_DrawLine((u16)(j * 46), 76, (u16)(j * 46 + 24), 122);
                         }
                         Snake_ShowTextCenter(20, 16, "SnakePilot", WHITE, HOME_NAVY, 1);
-                        Snake_ShowTextCenter(42, 12, "STM32 SMART SNAKE", CYAN, HOME_NAVY, 1);
+
                         Snake_DrawHomeSnake();
                         
                         last_menu_selected = 0xff; // ǿ���ػ�˵�
@@ -1256,44 +1207,29 @@ static void Snake_DrawHeader(void)
     POINT_COLOR = WHITE;
     BACK_COLOR = DARKBLUE;
 
-    LCD_ShowString(6, 4, 16, (u8 *)"SnakeLab", 0);
-    LCD_ShowString(88, 4, 16, (u8 *)"L", 0);
-    LCD_ShowNum(102, 4, (u32)(level_index + 1), 1, 16);
-    LCD_ShowString(122, 4, 16, (u8 *)level_name[level_index], 0);
-
-    // �����ķ������������л� UI ����
     if (game_mode == 1) {
-        // --- ����ģʽ����ʾ��������߷֡�����������ʱ ---
-        LCD_ShowString(6, 24, 16, (u8 *)"S:", 0);
-        // ע��������õ��� players[0].score
-        LCD_ShowNum(28, 24, players[0].score, 3, 16); 
-        LCD_ShowString(70, 24, 16, (u8 *)"B:", 0);
-        LCD_ShowNum(92, 24, high_score, 3, 16);
-        LCD_ShowString(134, 24, 16, (u8 *)"HP:", 0);
-        LCD_ShowNum(166, 24, lives, 1, 16);
-        LCD_ShowString(190, 24, 16, (u8 *)"T:", 0);
-        if (level_time_limit[level_index] == 0) {
-            LCD_ShowString(212, 24, 16, (u8 *)"--", 0);
-        } else {
-            LCD_ShowNum(212, 24, time_left, 2, 16);
+        LCD_ShowString(6, 16, 16, (u8 *)"Score:", 0);
+        LCD_ShowNum(64, 16, players[0].score, 3, 16);
+        LCD_ShowString(120, 16, 16, (u8 *)"HP:", 0);
+        LCD_ShowNum(152, 16, lives, 1, 16);
+        if (level_time_limit[level_index] != 0) {
+            LCD_ShowString(186, 16, 16, (u8 *)"T:", 0);
+            LCD_ShowNum(208, 16, time_left, 2, 16);
         }
     } else {
-        // --- ˫��ģʽ����ʾ P1 ������P2 ������ȫ�ֶ�ս����ʱ ---
         POINT_COLOR = GREEN;
-        LCD_ShowString(6, 24, 16, (u8 *)"P1:", 0);
-        LCD_ShowNum(30, 24, players[0].score, 3, 16);
-        
-        POINT_COLOR = CYAN; // P2 ����ɫ
-        LCD_ShowString(80, 24, 16, (u8 *)"P2:", 0);
-        LCD_ShowNum(104, 24, players[1].score, 3, 16);
-        
+        LCD_ShowString(6, 16, 16, (u8 *)"P1:", 0);
+        LCD_ShowNum(30, 16, players[0].score, 3, 16);
+        POINT_COLOR = CYAN;
+        LCD_ShowString(80, 16, 16, (u8 *)"P2:", 0);
+        LCD_ShowNum(104, 16, players[1].score, 3, 16);
         POINT_COLOR = WHITE;
-        LCD_ShowString(154, 24, 16, (u8 *)"Time:", 0);
-        LCD_ShowNum(194, 24, match_timer_s, 3, 16);
+        LCD_ShowString(154, 16, 16, (u8 *)"Time:", 0);
+        LCD_ShowNum(194, 16, match_timer_s, 3, 16);
     }
 
     POINT_COLOR = WHITE;
-    LCD_ShowString(6, 48, 16, (u8 *)status_msg, 0);
+    LCD_ShowString(6, 40, 16, (u8 *)status_msg, 0);
 }
 
 static void Snake_Render(void)
@@ -1357,9 +1293,9 @@ static void Snake_ShowCenter(const char *line1, const char *line2)
     LCD_Fill(20, 132, LCD_W - 21, 198, BLACK);
     POINT_COLOR = YELLOW;
     BACK_COLOR = BLACK;
-    LCD_ShowString(48, 144, 24, (u8 *)line1, 0);
+    LCD_ShowString(56, 142, 16, (u8 *)line1, 0);
     POINT_COLOR = WHITE;
-    LCD_ShowString(42, 176, 16, (u8 *)line2, 0);
+    LCD_ShowString(48, 172, 16, (u8 *)line2, 0);
 }
 
 static void Snake_WaitKey1(void)
@@ -1455,28 +1391,22 @@ static void Snake_StartLevel(u8 lv)
     level_index = lv;
     level_score = 0;
     time_left = level_time_limit[level_index];
-    Snake_SetStatus("K1+K2 Pause");
+    Snake_SetStatus("K3 PAUSE");
     Snake_MusicSetLevel(level_index);
     Snake_ResetSnake();
-    rng_state ^= 0x5a5a0000u + score + GPIO_ReadInputData(GPIOA);
+    rng_state ^= 0x5a5a0000u + players[0].score + GPIO_ReadInputData(GPIOA);
     Snake_PlaceFood();
     Snake_Render();
 }
 
 static void Snake_StartGame(void)
 {
-    score = 0;
+    players[0].score = 0;
+    players[1].score = 0;
     lives = 3;
     Snake_StartLevel(start_level);
 }
 
-static SnakeDir Snake_KeyToDir(u8 key_bit)
-{
-    if (key_bit == KEY_UP_MASK) return DIR_UP;
-    if (key_bit == KEY_DOWN_MASK) return DIR_DOWN;
-    if (key_bit == KEY_LEFT_MASK) return DIR_LEFT;
-    return DIR_RIGHT;
-}
 
 static SnakeDir Snake_RelativeTurn(SnakeDir base, u8 knob_event)
 {
@@ -1595,12 +1525,6 @@ static u8 Snake_FindOtherPortal(char portal, u8 *x, u8 *y)
     return 0;
 }
 
-static void Snake_UpdateBest(void)
-{
-    if (score > high_score) {
-        high_score = score;
-    }
-}
 
 static u8 Snake_HitPlayer(u8 x, u8 y, u8 p_idx, u16 limit) 
 {
@@ -1837,16 +1761,23 @@ static u8 Snake_WaitStep(u16 ms)
 static u8 Snake_LoseLife(const char *reason)
 {
     if (lives > 0) lives--;
-    Snake_UpdateBest();
     Snake_SetStatus(reason);
     Snake_Render();
     Snake_PlayTone(NOTE_C4, 150);
     Snake_PlayTone(NOTE_G3, 180);
 
-    if (lives == 0) return 0;
+    if (lives == 0) {
+        players[0].score = 0;
+        players[1].score = 0;
+        return 0;
+    }
 
-    Snake_ShowCenter("LIFE LOST", "Resume same level");
-    Delay_ms(800);
+    Snake_ShowCenter("LIFE LOST", "Press KEY1");
+    Snake_WaitKey1();
+
+    Snake_ShowCenter("LIFE LOST", "Resuming...");
+    Delay_ms(2000);
+
     time_left = level_time_limit[level_index];
     Snake_ResetSnake();
     Snake_PlaceFood();
@@ -1857,7 +1788,6 @@ static u8 Snake_LoseLife(const char *reason)
 
 static void Snake_GameOver(void)
 {
-    Snake_UpdateBest();
     Snake_ShowCenter("GAME OVER", "Press KEY1");
     Snake_PlayTone(NOTE_C4, 160);
     Snake_PlayTone(NOTE_G3, 230);
@@ -1867,7 +1797,6 @@ static void Snake_GameOver(void)
 static void Snake_NextLevel(void)
 {
     if (level_index + 1 >= LEVEL_COUNT) {
-        Snake_UpdateBest();
         Snake_ShowCenter("YOU WIN", "Press KEY1");
         Snake_BeepLevel();
         Snake_WaitKey1();
@@ -1891,7 +1820,7 @@ static void Snake_MatchOver(void)
     LCD_Fill(20, 132, LCD_W - 21, 198, BLACK);
     POINT_COLOR = YELLOW;
     BACK_COLOR = BLACK;
-    LCD_ShowString(70, 144, 24, (u8 *)"TIME UP!", 0);
+    LCD_ShowString(70, 142, 16, (u8 *)"TIME UP!", 0);
     
     // �̼��ķ����Ա�
     POINT_COLOR = WHITE;
